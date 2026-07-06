@@ -37,7 +37,8 @@ pnpm dev       # http://localhost:3000
 | `pnpm dev` | Serveur de développement |
 | `pnpm setup` | Génère le client, pousse le schéma, seed |
 | `pnpm db:push` | Applique le schéma Prisma à la base |
-| `pnpm db:seed` | Reseed (vide les tables métier, garde les utilisateurs) |
+| `pnpm db:seed` | Crée/met à jour le compte admin uniquement |
+| `pnpm db:seed:demo` | Charge les données d'exemple Québec (vide d'abord les tables métier) |
 | `pnpm build` / `pnpm start` | Build / serveur de production |
 
 ## Structure
