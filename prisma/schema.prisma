@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------------------------------------------
+// Auth (Better Auth)
+// ------------------------------------------------------------------
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+// ------------------------------------------------------------------
+// Domain
+// ------------------------------------------------------------------
+
+// A development opportunity / project
+model Opportunity {
+  id            String   @id @default(cuid())
+  name          String
+  address       String?
+  city          String?
+  province      String   @default("QC")
+  assetType     String   // residential | mixed | commercial | industrial | land
+  stage         String   @default("sourcing") // sourcing | underwriting | due_diligence | committed | construction | closed | passed
+  status        String   @default("active")   // active | on_hold | dead | won
+  // Key characteristics
+  landAreaSqft  Float?
+  buildableSqft Float?
+  leasableSqft  Float?
+  suitesTotal   Int?
+  units         Int?
+  zoning        String?
+  // Financials (CAD)
+  askingPrice   Float?
+  estCost       Float?
+  estValue      Float?
+  targetIrr     Float?   // %
+  description   String?
+  lat           Float?
+  lng           Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  dueDiligence  DueDiligenceItem[]
+  documents     Document[]
+  commitments   Commitment[]
+  tenants       Tenant[]
+}
+
+// Due diligence checklist item
+model DueDiligenceItem {
+  id            String   @id @default(cuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  category      String   // legal | environmental | zoning | financial | technical | market
+  title         String
+  status        String   @default("pending") // pending | in_progress | complete | flagged | na
+  owner         String?
+  dueDate       DateTime?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Document attached to an opportunity
+model Document {
+  id            String   @id @default(cuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name          String
+  category      String   // plan | contract | study | financial | permit | other
+  url           String?  // link or path
+  uploadedBy    String?
+  createdAt     DateTime @default(now())
+}
+
+// An investor / capital partner
+model Investor {
+  id            String   @id @default(cuid())
+  name          String
+  type          String   @default("individual") // individual | fund | family_office | institutional | lender
+  contactName   String?
+  email         String?
+  phone         String?
+  capacity      Float?   // total capital capacity CAD
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  commitments   Commitment[]
+}
+
+// Capital commitment linking an investor to an opportunity
+model Commitment {
+  id            String   @id @default(cuid())
+  investorId    String
+  investor      Investor    @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  instrument    String   @default("equity") // equity | debt | mezzanine | preferred
+  amount        Float    // CAD
+  status        String   @default("soft")   // soft | committed | funded | declined
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// A tenant / lease on a site (rent roll + waiting list)
+model Tenant {
+  id                  String   @id @default(cuid())
+  opportunityId       String
+  opportunity         Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  name                String
+  tenantType          String   @default("office")   // residential | retail | office | industrial | anchor
+  status              String   @default("prospect") // prospect | waitlist | applicant | signed | active | notice | vacated
+  suite               String?
+  areaSqft            Float?
+  leaseType           String   @default("net")      // residential | gross | net | nnn | percentage
+  baseRentMonthly     Float?
+  expectedRentMonthly Float?
+  waitlistRank        Int?
+  termStart           DateTime?
+  termEnd             DateTime?
+  deposit             Float?
+  escalationPct       Float?
+  contactName         String?
+  email               String?
+  notes               String?
+  leaseDocName        String?
+  leaseDocUrl         String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
