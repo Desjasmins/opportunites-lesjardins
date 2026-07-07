@@ -62,7 +62,7 @@ export const ddCategories: Record<string, L> = {
   zoning: { fr: "Zonage", en: "Zoning" },
   financial: { fr: "Financier", en: "Financial" },
   technical: { fr: "Technique", en: "Technical" },
-  market: { fr: "Marché", en: "Market" },
+  market: { fr: "Commercial", en: "Commercial" },
 };
 
 export const ddStatuses: Record<string, L> = {
