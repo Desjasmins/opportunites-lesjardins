@@ -143,7 +143,7 @@ function LeasingTab({ opp, reload }: { opp: any; reload: () => void }) {
   const psf = (x: any) => x.areaSqft ? `${((x.baseRentMonthly ?? 0) * 12 / x.areaSqft).toFixed(2)} $` : "—";
 
   const setStatus = async (tid: string, status: string) => { await api(`/api/tenants/${tid}`, "PATCH", { status }); reload(); };
-  const del = async (tid: string) => { await api(`/api/tenants/${tid}`, "DELETE"); reload(); };
+  const del = async (tid: string) => { if (!confirm(t("confirmDelete"))) return; await api(`/api/tenants/${tid}`, "DELETE"); reload(); };
 
   const StatusSel = ({ x }: { x: any }) => (
     <select value={x.status} onChange={(e) => setStatus(x.id, e.target.value)}
@@ -323,7 +323,7 @@ function DDTab({ opp, reload }: { opp: any; reload: () => void }) {
     setOpen(false); reload();
   };
   const setStatus = async (itemId: string, status: string) => { await api(`/api/due-diligence/${itemId}`, "PATCH", { status }); reload(); };
-  const del = async (itemId: string) => { await api(`/api/due-diligence/${itemId}`, "DELETE"); reload(); };
+  const del = async (itemId: string) => { if (!confirm(t("confirmDelete"))) return; await api(`/api/due-diligence/${itemId}`, "DELETE"); reload(); };
 
   return (
     <div className="card overflow-hidden">
@@ -408,7 +408,7 @@ function DocsTab({ opp, reload }: { opp: any; reload: () => void }) {
       setError(err?.message ?? "Erreur lors de l'enregistrement");
     } finally { setBusy(false); }
   };
-  const del = async (docId: string) => { await api(`/api/documents/${docId}`, "DELETE"); reload(); };
+  const del = async (docId: string) => { if (!confirm(t("confirmDelete"))) return; await api(`/api/documents/${docId}`, "DELETE"); reload(); };
 
   const [edit, setEdit] = useState<any>(null);
   const saveEdit = async (e: React.FormEvent) => {
@@ -487,7 +487,7 @@ function InvTab({ opp, investors, reload }: { opp: any; investors: any[]; reload
     await api("/api/commitments", "POST", { ...f, opportunityId: opp.id });
     setF({ investorId: "", instrument: "equity", amount: "", status: "soft" }); setOpen(false); reload();
   };
-  const del = async (cid: string) => { await api(`/api/commitments/${cid}`, "DELETE"); reload(); };
+  const del = async (cid: string) => { if (!confirm(t("confirmDelete"))) return; await api(`/api/commitments/${cid}`, "DELETE"); reload(); };
 
   const [edit, setEdit] = useState<any>(null);
   const saveEdit = async (e: React.FormEvent) => {
