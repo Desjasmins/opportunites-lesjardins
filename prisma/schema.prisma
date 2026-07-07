@@ -82,7 +82,8 @@ model Opportunity {
   address       String?
   city          String?
   province      String   @default("QC")
-  assetType     String   // residential | mixed | commercial | industrial | land
+  postalCode    String?
+  assetType     String   // residential | mixed | commercial | industrial | land | agricultural
   stage         String   @default("sourcing") // sourcing | underwriting | due_diligence | committed | construction | closed | passed
   status        String   @default("active")   // active | on_hold | dead | won
   // Key characteristics

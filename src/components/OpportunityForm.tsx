@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { assetTypes, stages, statuses } from "@/lib/options";
+import { assetTypes, provinces, stages, statuses } from "@/lib/options";
 
 export function OpportunityForm({ initial, onSubmit, onCancel }: {
   initial?: any; onSubmit: (data: any) => void; onCancel: () => void;
@@ -9,6 +9,7 @@ export function OpportunityForm({ initial, onSubmit, onCancel }: {
   const t = useT();
   const [f, setF] = useState({
     name: initial?.name ?? "", city: initial?.city ?? "", address: initial?.address ?? "",
+    province: initial?.province ?? "QC", postalCode: initial?.postalCode ?? "",
     assetType: initial?.assetType ?? "residential", stage: initial?.stage ?? "sourcing",
     status: initial?.status ?? "active", zoning: initial?.zoning ?? "",
     units: initial?.units ?? "", landAreaSqft: initial?.landAreaSqft ?? "",
@@ -25,9 +26,19 @@ export function OpportunityForm({ initial, onSubmit, onCancel }: {
         <label className="label">{t("opp_name")}</label>
         <input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} required />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div>
+        <label className="label">{t("opp_address")}</label>
+        <input className="input" value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="123 rue Principale" />
+      </div>
+      <div className="grid grid-cols-3 gap-3">
         <div><label className="label">{t("opp_city")}</label><input className="input" value={f.city} onChange={(e) => set("city", e.target.value)} /></div>
-        <div><label className="label">{t("opp_address")}</label><input className="input" value={f.address} onChange={(e) => set("address", e.target.value)} /></div>
+        <div><label className="label">{t("opp_province")}</label>
+          <select className="input" value={f.province} onChange={(e) => set("province", e.target.value)}>
+            {Object.entries(provinces).map(([v, l]) => <option key={v} value={v}>{l.fr}</option>)}
+          </select></div>
+        <div><label className="label">{t("opp_postalCode")}</label>
+          <input className="input" value={f.postalCode} maxLength={7} placeholder="H2X 1Y4"
+            onChange={(e) => set("postalCode", e.target.value.toUpperCase())} /></div>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div><label className="label">{t("opp_assetType")}</label>

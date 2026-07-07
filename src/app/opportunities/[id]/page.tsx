@@ -48,7 +48,7 @@ export default function OpportunityDetail() {
       <div className="flex items-start justify-between mt-2 mb-1">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{opp.name}</h1>
-          <p className="text-sm text-muted-foreground">{[opp.address, opp.city].filter(Boolean).join(", ")}</p>
+          <p className="text-sm text-muted-foreground">{[opp.address, opp.city, [opp.province, opp.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button className="btn-ghost" onClick={() => setEditOpen(true)}>{t("edit")}</button>

@@ -27,7 +27,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
   const b = await req.json();
   const data: any = {};
-  for (const k of ["name", "address", "city", "province", "assetType", "stage", "status", "zoning", "description"]) {
+  for (const k of ["name", "address", "city", "province", "postalCode", "assetType", "stage", "status", "zoning", "description"]) {
     if (k in b) data[k] = b[k];
   }
   for (const k of ["landAreaSqft", "buildableSqft", "leasableSqft", "askingPrice", "estCost", "estValue", "targetIrr"]) {

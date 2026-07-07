@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const opp = await prisma.opportunity.create({
     data: {
       name: b.name || "Sans titre", address: b.address || null, city: b.city || null,
-      province: b.province || "QC", assetType: b.assetType || "residential",
+      province: b.province || "QC", postalCode: b.postalCode || null, assetType: b.assetType || "residential",
       stage: b.stage || "sourcing", status: b.status || "active",
       landAreaSqft: num(b.landAreaSqft), buildableSqft: num(b.buildableSqft), leasableSqft: num(b.leasableSqft),
       suitesTotal: int(b.suitesTotal), units: int(b.units),

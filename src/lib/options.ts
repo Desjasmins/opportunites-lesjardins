@@ -8,6 +8,23 @@ export const assetTypes: Record<string, L> = {
   commercial: { fr: "Commercial", en: "Commercial" },
   industrial: { fr: "Industriel", en: "Industrial" },
   land: { fr: "Terrain", en: "Land" },
+  agricultural: { fr: "Agricole", en: "Agricultural" },
+};
+
+export const provinces: Record<string, L> = {
+  QC: { fr: "Québec", en: "Quebec" },
+  ON: { fr: "Ontario", en: "Ontario" },
+  BC: { fr: "Colombie-Britannique", en: "British Columbia" },
+  AB: { fr: "Alberta", en: "Alberta" },
+  MB: { fr: "Manitoba", en: "Manitoba" },
+  SK: { fr: "Saskatchewan", en: "Saskatchewan" },
+  NS: { fr: "Nouvelle-Écosse", en: "Nova Scotia" },
+  NB: { fr: "Nouveau-Brunswick", en: "New Brunswick" },
+  NL: { fr: "Terre-Neuve-et-Labrador", en: "Newfoundland and Labrador" },
+  PE: { fr: "Île-du-Prince-Édouard", en: "Prince Edward Island" },
+  YT: { fr: "Yukon", en: "Yukon" },
+  NT: { fr: "Territoires du Nord-Ouest", en: "Northwest Territories" },
+  NU: { fr: "Nunavut", en: "Nunavut" },
 };
 
 export const stages: Record<string, L> = {

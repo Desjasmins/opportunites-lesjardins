@@ -84,6 +84,8 @@ export const dict: Dict = {
   opp_buildable: { fr: "Superficie constructible", en: "Buildable area" },
   opp_address: { fr: "Adresse", en: "Address" },
   opp_city: { fr: "Ville", en: "City" },
+  opp_province: { fr: "Province", en: "Province" },
+  opp_postalCode: { fr: "Code postal", en: "Postal code" },
   opp_description: { fr: "Description", en: "Description" },
   opp_overview: { fr: "Aperçu", en: "Overview" },
   opp_characteristics: { fr: "Caractéristiques", en: "Characteristics" },
