@@ -138,6 +138,7 @@ function LeasingTab({ opp, reload }: { opp: any; reload: () => void }) {
   const t = useT();
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
+  const [editTenant, setEditTenant] = useState<any>(null);
   const k = computeLeasing(opp);
   const psf = (x: any) => x.areaSqft ? `${((x.baseRentMonthly ?? 0) * 12 / x.areaSqft).toFixed(2)} $` : "—";
 
@@ -194,7 +195,10 @@ function LeasingTab({ opp, reload }: { opp: any; reload: () => void }) {
                   <td className="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap">{fmtDate(x.termStart, locale)} → {fmtDate(x.termEnd, locale)}</td>
                   <td className="px-4 py-2"><StatusSel x={x} /></td>
                   <td className="px-4 py-2">{x.leaseDocUrl ? <a className="text-primary hover:underline" href={x.leaseDocUrl}>📎 {x.leaseDocName}</a> : <span className="text-muted-foreground/50">—</span>}</td>
-                  <td className="px-4 py-2 text-right"><button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(x.id)}>✕</button></td>
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    <button className="text-muted-foreground/50 hover:text-foreground mr-2" onClick={() => setEditTenant(x)}>✎</button>
+                    <button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(x.id)}>✕</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -219,7 +223,10 @@ function LeasingTab({ opp, reload }: { opp: any; reload: () => void }) {
                 <td className="px-4 py-2 text-right">{fmtMoney(x.expectedRentMonthly, locale)}</td>
                 <td className="px-4 py-2 text-muted-foreground">{x.contactName ?? x.email ?? "—"}</td>
                 <td className="px-4 py-2"><StatusSel x={x} /></td>
-                <td className="px-4 py-2 text-right"><button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(x.id)}>✕</button></td>
+                <td className="px-4 py-2 text-right whitespace-nowrap">
+                  <button className="text-muted-foreground/50 hover:text-foreground mr-2" onClick={() => setEditTenant(x)}>✎</button>
+                  <button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(x.id)}>✕</button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -229,14 +236,24 @@ function LeasingTab({ opp, reload }: { opp: any; reload: () => void }) {
       <Modal open={open} onClose={() => setOpen(false)} title={t("lease_addTenant")}>
         <TenantForm oppId={opp.id} onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
       </Modal>
+      <Modal open={!!editTenant} onClose={() => setEditTenant(null)} title={t("edit")}>
+        {editTenant && <TenantForm key={editTenant.id} oppId={opp.id} initial={editTenant} onDone={() => { setEditTenant(null); reload(); }} onCancel={() => setEditTenant(null)} />}
+      </Modal>
     </div>
   );
 }
 
-function TenantForm({ oppId, onDone, onCancel }: { oppId: string; onDone: () => void; onCancel: () => void }) {
+function TenantForm({ oppId, initial, onDone, onCancel }: { oppId: string; initial?: any; onDone: () => void; onCancel: () => void }) {
   const t = useT();
   const { locale } = useLocale();
-  const [f, setF] = useState<any>({ name: "", tenantType: "office", status: "prospect", suite: "", areaSqft: "", leaseType: "net", baseRentMonthly: "", expectedRentMonthly: "", waitlistRank: "", termStart: "", termEnd: "", deposit: "", escalationPct: "", contactName: "", email: "", notes: "" });
+  const [f, setF] = useState<any>({
+    name: initial?.name ?? "", tenantType: initial?.tenantType ?? "office", status: initial?.status ?? "prospect",
+    suite: initial?.suite ?? "", areaSqft: initial?.areaSqft ?? "", leaseType: initial?.leaseType ?? "net",
+    baseRentMonthly: initial?.baseRentMonthly ?? "", expectedRentMonthly: initial?.expectedRentMonthly ?? "",
+    waitlistRank: initial?.waitlistRank ?? "", termStart: initial?.termStart?.slice(0, 10) ?? "", termEnd: initial?.termEnd?.slice(0, 10) ?? "",
+    deposit: initial?.deposit ?? "", escalationPct: initial?.escalationPct ?? "",
+    contactName: initial?.contactName ?? "", email: initial?.email ?? "", notes: initial?.notes ?? "",
+  });
   const [file, setFile] = useState<File | null>(null);
   const set = (k: string, v: any) => setF((p: any) => ({ ...p, [k]: v }));
 
@@ -244,7 +261,8 @@ function TenantForm({ oppId, onDone, onCancel }: { oppId: string; onDone: () => 
     e.preventDefault();
     let doc: any = {};
     if (file) { const up = await uploadFile(file); doc = { leaseDocUrl: up.url, leaseDocName: up.name }; }
-    await api("/api/tenants", "POST", { ...f, ...doc, opportunityId: oppId });
+    if (initial?.id) await api(`/api/tenants/${initial.id}`, "PATCH", { ...f, ...doc });
+    else await api("/api/tenants", "POST", { ...f, ...doc, opportunityId: oppId });
     onDone();
   };
 
@@ -286,13 +304,22 @@ function TenantForm({ oppId, onDone, onCancel }: { oppId: string; onDone: () => 
 function DDTab({ opp, reload }: { opp: any; reload: () => void }) {
   const t = useT();
   const { locale } = useLocale();
+  const emptyF = { category: "legal", title: "", owner: "", dueDate: "", status: "pending" };
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ category: "legal", title: "", owner: "", dueDate: "", status: "pending" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [f, setF] = useState(emptyF);
 
+  const openAdd = () => { setEditId(null); setF(emptyF); setOpen(true); };
+  const openEdit = (d: any) => {
+    setEditId(d.id);
+    setF({ category: d.category, title: d.title, owner: d.owner ?? "", dueDate: d.dueDate ? d.dueDate.slice(0, 10) : "", status: d.status });
+    setOpen(true);
+  };
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api("/api/due-diligence", "POST", { ...f, opportunityId: opp.id });
-    setF({ category: "legal", title: "", owner: "", dueDate: "", status: "pending" });
+    if (editId) await api(`/api/due-diligence/${editId}`, "PATCH", f);
+    else await api("/api/due-diligence", "POST", { ...f, opportunityId: opp.id });
+    setF(emptyF); setEditId(null);
     setOpen(false); reload();
   };
   const setStatus = async (itemId: string, status: string) => { await api(`/api/due-diligence/${itemId}`, "PATCH", { status }); reload(); };
@@ -302,7 +329,7 @@ function DDTab({ opp, reload }: { opp: any; reload: () => void }) {
     <div className="card overflow-hidden">
       <div className="flex justify-between items-center px-4 py-3 border-b border-border">
         <h3 className="font-semibold text-foreground">{t("tab_dueDiligence")}</h3>
-        <button className="btn-primary" onClick={() => setOpen(true)}>+ {t("dd_add")}</button>
+        <button className="btn-primary" onClick={openAdd}>+ {t("dd_add")}</button>
       </div>
       <table className="w-full text-sm">
         <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -325,13 +352,16 @@ function DDTab({ opp, reload }: { opp: any; reload: () => void }) {
                   {Object.entries(ddStatuses).map(([v, l]) => <option key={v} value={v}>{l[locale]}</option>)}
                 </select>
               </td>
-              <td className="px-4 py-2 text-right"><button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(d.id)}>✕</button></td>
+              <td className="px-4 py-2 text-right whitespace-nowrap">
+                <button className="text-muted-foreground/50 hover:text-foreground mr-2" onClick={() => openEdit(d)}>✎</button>
+                <button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(d.id)}>✕</button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t("dd_add")}>
+      <Modal open={open} onClose={() => setOpen(false)} title={editId ? t("edit") : t("dd_add")}>
         <form onSubmit={add} className="space-y-3">
           <div><label className="label">{t("dd_title")}</label><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required /></div>
           <div className="grid grid-cols-2 gap-3">
@@ -363,18 +393,29 @@ function DocsTab({ opp, reload }: { opp: any; reload: () => void }) {
   const [uploadedBy, setUploadedBy] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
     setBusy(true);
+    setError("");
     try {
       const up = await uploadFile(file);
       await api("/api/documents", "POST", { opportunityId: opp.id, name: up.name, category, uploadedBy, url: up.url });
       setCategory("plan"); setUploadedBy(""); setFile(null); setOpen(false); reload();
+    } catch (err: any) {
+      setError(err?.message ?? "Erreur lors de l'enregistrement");
     } finally { setBusy(false); }
   };
   const del = async (docId: string) => { await api(`/api/documents/${docId}`, "DELETE"); reload(); };
+
+  const [edit, setEdit] = useState<any>(null);
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api(`/api/documents/${edit.id}`, "PATCH", { name: edit.name, category: edit.category, uploadedBy: edit.uploadedBy || null });
+    setEdit(null); reload();
+  };
 
   return (
     <div className="card overflow-hidden">
@@ -393,11 +434,29 @@ function DocsTab({ opp, reload }: { opp: any; reload: () => void }) {
               <td className="px-4 py-2"><Badge className="bg-muted text-muted-foreground">{label(docCategories, d.category, locale)}</Badge></td>
               <td className="px-4 py-2 text-muted-foreground">{d.uploadedBy ?? "—"}</td>
               <td className="px-4 py-2 text-muted-foreground">{fmtDate(d.createdAt, locale)}</td>
-              <td className="px-4 py-2 text-right"><button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(d.id)}>✕</button></td>
+              <td className="px-4 py-2 text-right whitespace-nowrap">
+                <button className="text-muted-foreground/50 hover:text-foreground mr-2" onClick={() => setEdit({ id: d.id, name: d.name, category: d.category, uploadedBy: d.uploadedBy ?? "" })}>✎</button>
+                <button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(d.id)}>✕</button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={t("edit")}>
+        {edit && (
+          <form onSubmit={saveEdit} className="space-y-3">
+            <div><label className="label">{t("doc_name")}</label><input className="input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="label">{t("doc_category")}</label>
+                <select className="input" value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>
+                  {Object.entries(docCategories).map(([v, l]) => <option key={v} value={v}>{l[locale]}</option>)}
+                </select></div>
+              <div><label className="label">{t("doc_uploadedBy")}</label><input className="input" value={edit.uploadedBy} onChange={(e) => setEdit({ ...edit, uploadedBy: e.target.value })} /></div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2"><button type="button" className="btn-ghost" onClick={() => setEdit(null)}>{t("cancel")}</button><button className="btn-primary">{t("save")}</button></div>
+          </form>
+        )}
+      </Modal>
       <Modal open={open} onClose={() => setOpen(false)} title={t("doc_add")}>
         <form onSubmit={add} className="space-y-3">
           <div><label className="label">{t("doc_file")}</label><input type="file" className="input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required /></div>
@@ -408,6 +467,7 @@ function DocsTab({ opp, reload }: { opp: any; reload: () => void }) {
               </select></div>
             <div><label className="label">{t("doc_uploadedBy")}</label><input className="input" value={uploadedBy} onChange={(e) => setUploadedBy(e.target.value)} /></div>
           </div>
+          {error && <p className="text-sm text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2 pt-2"><button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{t("cancel")}</button><button className="btn-primary" disabled={busy}>{busy ? "…" : t("save")}</button></div>
         </form>
       </Modal>
@@ -429,6 +489,13 @@ function InvTab({ opp, investors, reload }: { opp: any; investors: any[]; reload
   };
   const del = async (cid: string) => { await api(`/api/commitments/${cid}`, "DELETE"); reload(); };
 
+  const [edit, setEdit] = useState<any>(null);
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api(`/api/commitments/${edit.id}`, "PATCH", { instrument: edit.instrument, amount: edit.amount, status: edit.status });
+    setEdit(null); reload();
+  };
+
   return (
     <div className="card overflow-hidden">
       <div className="flex justify-between items-center px-4 py-3 border-b border-border">
@@ -446,11 +513,33 @@ function InvTab({ opp, investors, reload }: { opp: any; investors: any[]; reload
               <td className="px-4 py-2 text-muted-foreground">{label(instruments, c.instrument, locale)}</td>
               <td className="px-4 py-2 text-right">{fmtMoney(c.amount, locale)}</td>
               <td className="px-4 py-2"><Badge className={commitmentStatusColors[c.status]}>{label(commitmentStatuses, c.status, locale)}</Badge></td>
-              <td className="px-4 py-2 text-right"><button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(c.id)}>✕</button></td>
+              <td className="px-4 py-2 text-right whitespace-nowrap">
+                <button className="text-muted-foreground/50 hover:text-foreground mr-2" onClick={() => setEdit({ id: c.id, investorName: c.investor.name, instrument: c.instrument, amount: c.amount, status: c.status })}>✎</button>
+                <button className="text-muted-foreground/50 hover:text-rose-500" onClick={() => del(c.id)}>✕</button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={t("edit")}>
+        {edit && (
+          <form onSubmit={saveEdit} className="space-y-3">
+            <div><label className="label">{t("inv_name")}</label><input className="input" value={edit.investorName} disabled /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="label">{t("inv_instrument")}</label>
+                <select className="input" value={edit.instrument} onChange={(e) => setEdit({ ...edit, instrument: e.target.value })}>
+                  {Object.entries(instruments).map(([v, l]) => <option key={v} value={v}>{l[locale]}</option>)}
+                </select></div>
+              <div><label className="label">{t("opp_status")}</label>
+                <select className="input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
+                  {Object.entries(commitmentStatuses).map(([v, l]) => <option key={v} value={v}>{l[locale]}</option>)}
+                </select></div>
+            </div>
+            <div><label className="label">{t("inv_amount")} (CAD)</label><input type="number" className="input" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} required /></div>
+            <div className="flex justify-end gap-2 pt-2"><button type="button" className="btn-ghost" onClick={() => setEdit(null)}>{t("cancel")}</button><button className="btn-primary">{t("save")}</button></div>
+          </form>
+        )}
+      </Modal>
       <Modal open={open} onClose={() => setOpen(false)} title={t("inv_addCommitment")}>
         <form onSubmit={add} className="space-y-3">
           <div><label className="label">{t("inv_name")}</label>

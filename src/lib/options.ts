@@ -92,6 +92,8 @@ export const docCategories: Record<string, L> = {
 
 export const investorTypes: Record<string, L> = {
   individual: { fr: "Particulier", en: "Individual" },
+  company: { fr: "Entreprise", en: "Company" },
+  nonprofit: { fr: "OSBL", en: "Non-profit" },
   fund: { fr: "Fonds", en: "Fund" },
   family_office: { fr: "Family office", en: "Family office" },
   institutional: { fr: "Institutionnel", en: "Institutional" },
@@ -124,6 +126,7 @@ export const tenantTypes: Record<string, L> = {
   retail: { fr: "Commerce de détail", en: "Retail" },
   office: { fr: "Bureau", en: "Office" },
   industrial: { fr: "Industriel", en: "Industrial" },
+  agricultural: { fr: "Agricole", en: "Agricultural" },
   anchor: { fr: "Locataire phare", en: "Anchor" },
 };
 

@@ -11,26 +11,42 @@ export default function Investors() {
   const t = useT();
   const { locale } = useLocale();
   const { data, loading, reload } = useFetch<any[]>("/api/investors");
+  const emptyF = { name: "", type: "individual", contactName: "", email: "", phone: "", capacity: "", notes: "" };
   const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [f, setF] = useState({ name: "", type: "individual", contactName: "", email: "", phone: "", capacity: "", notes: "" });
+  const [f, setF] = useState(emptyF);
 
+  const openAdd = () => { setEditId(null); setF(emptyF); setOpen(true); };
+  const openEdit = (inv: any) => {
+    setEditId(inv.id);
+    setF({ name: inv.name, type: inv.type, contactName: inv.contactName ?? "", email: inv.email ?? "", phone: inv.phone ?? "", capacity: inv.capacity ?? "", notes: inv.notes ?? "" });
+    setOpen(true);
+  };
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api("/api/investors", "POST", f);
-    setF({ name: "", type: "individual", contactName: "", email: "", phone: "", capacity: "", notes: "" });
+    if (editId) await api(`/api/investors/${editId}`, "PATCH", f);
+    else await api("/api/investors", "POST", f);
+    setF(emptyF); setEditId(null);
     setOpen(false); reload();
+  };
+  const del = async (id: string) => {
+    if (!confirm(t("confirmDelete"))) return;
+    await api(`/api/investors/${id}`, "DELETE");
+    reload();
   };
   const committed = (inv: any) => inv.commitments.filter((c: any) => c.status === "committed" || c.status === "funded").reduce((s: number, c: any) => s + c.amount, 0);
 
   return (
     <div>
-      <PageHeader title={t("nav_investors")} action={<button className="btn-primary" onClick={() => setOpen(true)}>+ {t("inv_add")}</button>} />
+      <PageHeader title={t("nav_investors")} action={<button className="btn-primary" onClick={openAdd}>+ {t("inv_add")}</button>} />
       {loading ? <div className="text-sm text-muted-foreground py-12">…</div> : (data ?? []).length === 0 ? <EmptyState message={t("noData")} /> : (
         <div className="space-y-3">
           {(data ?? []).map((inv) => (
             <div key={inv.id} className="card overflow-hidden">
-              <button onClick={() => setExpanded(expanded === inv.id ? null : inv.id)} className="w-full flex items-center justify-between px-5 py-4 hover:bg-accent/50 text-left">
+              <div role="button" tabIndex={0} onClick={() => setExpanded(expanded === inv.id ? null : inv.id)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded(expanded === inv.id ? null : inv.id); } }}
+                className="w-full flex items-center justify-between px-5 py-4 hover:bg-accent/50 text-left cursor-pointer">
                 <div className="flex items-center gap-3">
                   <span className="text-muted-foreground/50">{expanded === inv.id ? "▾" : "▸"}</span>
                   <div>
@@ -48,8 +64,12 @@ export default function Investors() {
                     <div className="text-xs text-muted-foreground">{t("inv_capacity")}</div>
                     <div className="text-sm text-muted-foreground">{fmtMoney(inv.capacity, locale)}</div>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <button className="text-muted-foreground/50 hover:text-foreground" onClick={(e) => { e.stopPropagation(); openEdit(inv); }}>✎</button>
+                    <button className="text-muted-foreground/50 hover:text-rose-500" onClick={(e) => { e.stopPropagation(); del(inv.id); }}>✕</button>
+                  </div>
                 </div>
-              </button>
+              </div>
               {expanded === inv.id && (
                 <div className="border-t border-border px-5 py-3 bg-muted/30">
                   {inv.notes && <p className="text-xs text-muted-foreground mb-3">{inv.notes}</p>}
@@ -77,7 +97,7 @@ export default function Investors() {
         </div>
       )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t("inv_add")}>
+      <Modal open={open} onClose={() => setOpen(false)} title={editId ? t("edit") : t("inv_add")}>
         <form onSubmit={add} className="space-y-3">
           <div><label className="label">{t("inv_name")}</label><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
           <div className="grid grid-cols-2 gap-3">
